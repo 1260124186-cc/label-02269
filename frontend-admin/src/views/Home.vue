@@ -8,9 +8,9 @@
             <div class="banner-content">
               <h2 class="banner-title">{{ item.title }}</h2>
               <p class="banner-subtitle">{{ item.subtitle }}</p>
-              <el-button type="primary" round size="medium" class="banner-btn" @click="goToDrink(item.drinkId)">
+                <el-button type="primary" round size="medium" class="banner-btn" @click="goToDrink(item.drinkId)">
                 立即查看 <i class="el-icon-arrow-right"></i>
-              </el-button>
+                </el-button>
             </div>
             <div class="banner-img-wrap">
               <img :src="item.image" :alt="item.title" class="banner-drink-img" />
@@ -24,24 +24,22 @@
       <!-- 分类导航 -->
       <section class="category-section card-section">
         <h3 class="section-title">饮品分类</h3>
-        <el-row :gutter="16">
-          <el-col :span="4" v-for="cat in categories" :key="cat.id">
-            <div class="category-card" @click="goMenu(cat.id)">
-              <span class="cat-icon">{{ cat.icon }}</span>
-              <span class="cat-name">{{ cat.name }}</span>
-            </div>
-          </el-col>
-        </el-row>
+        <div class="category-grid">
+          <div class="category-card" v-for="cat in categories" :key="cat.id" @click="goMenu(cat.id)">
+            <span class="cat-icon">{{ cat.icon }}</span>
+            <span class="cat-name">{{ cat.name }}</span>
+          </div>
+        </div>
       </section>
 
       <!-- 热门饮品 -->
-      <section class="hot-section">
+      <section class="hot-section card-section">
         <h3 class="section-title">热门推荐</h3>
-        <el-row :gutter="16">
-          <el-col :span="6" v-for="drink in hotDrinks" :key="drink.id">
+        <div class="hot-drinks-grid">
+          <div class="hot-drink-col" v-for="drink in hotDrinks" :key="drink.id">
             <el-card shadow="hover" class="drink-card" :body-style="{ padding: '0' }">
               <div class="drink-image" :style="{ background: getDrinkBg(drink.category) }">
-                <img :src="drink.image" :alt="drink.name" class="drink-img" />
+                <img v-lazy-img="drink.image" :alt="drink.name" class="drink-img" />
                 <el-tag v-if="drink.isNew" size="mini" type="danger" class="tag-new">新品</el-tag>
                 <el-tag v-if="drink.isHot" size="mini" type="warning" class="tag-hot">
                   <i class="el-icon-star-on"></i> 热卖
@@ -65,13 +63,13 @@
                 </el-button>
               </div>
             </el-card>
-          </el-col>
-        </el-row>
+          </div>
+        </div>
       </section>
 
       <el-row :gutter="24" class="coupon-timeline-row">
         <!-- 优惠券 -->
-        <el-col :span="14">
+        <el-col :xs="24" :sm="24" :md="14">
           <section class="coupon-section card-section equal-height-card">
             <h3 class="section-title">限时优惠券</h3>
             <div class="coupon-list">
@@ -114,7 +112,7 @@
         </el-col>
 
         <!-- 门店动态时间线 -->
-        <el-col :span="10">
+        <el-col :xs="24" :sm="24" :md="10">
           <section class="timeline-section card-section equal-height-card">
             <h3 class="section-title">门店动态</h3>
             <el-timeline>
@@ -138,8 +136,8 @@
       <!-- 数据概览 - 仅管理员可见 -->
       <section v-if="isAdmin" class="stats-overview card-section">
         <h3 class="section-title">今日概览</h3>
-        <el-row :gutter="16">
-          <el-col :span="6" v-for="stat in statsOverview" :key="stat.label">
+        <div class="stats-grid">
+          <div class="stat-grid-item" v-for="stat in statsOverview" :key="stat.label">
             <div class="stat-card" :style="{ borderLeft: `4px solid ${stat.color}` }">
               <div class="stat-icon" :style="{ background: stat.color + '15', color: stat.color }">
                 <i :class="stat.icon"></i>
@@ -149,15 +147,62 @@
                 <div class="stat-label">{{ stat.label }}</div>
               </div>
             </div>
-          </el-col>
-        </el-row>
+          </div>
+        </div>
       </section>
     </div>
+
+    <!-- 加购弹窗 -->
+    <el-dialog :title="'加入购物车 - ' + (orderDrink ? orderDrink.name : '')" :visible.sync="orderVisible" width="480px" :close-on-click-modal="false">
+      <div v-if="orderDrink" class="order-dialog order-dialog-body">
+        <div class="order-drink-header">
+          <div class="order-drink-icon" :style="{ background: getDrinkBg(orderDrink.category) }">
+            <img v-lazy-img="orderDrink.image" :alt="orderDrink.name" class="order-drink-img" />
+          </div>
+          <div>
+            <h3>{{ orderDrink.name }}</h3>
+            <p>{{ orderDrink.description }}</p>
+          </div>
+        </div>
+        <el-form label-width="80px" class="order-form">
+          <el-form-item label="杯型">
+            <el-radio-group v-model="orderForm.size">
+              <el-radio-button v-for="s in sizeOptions" :key="s.value" :label="s.value">
+                {{ s.label }} <span v-if="s.extra">+¥{{ s.extra }}</span>
+              </el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="甜度">
+            <el-radio-group v-model="orderForm.sugar" size="small">
+              <el-radio-button v-for="s in sugarOptions" :key="s.value" :label="s.value">{{ s.label }}</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="温度">
+            <el-radio-group v-model="orderForm.ice" size="small">
+              <el-radio-button v-for="s in iceOptions" :key="s.value" :label="s.value">{{ s.label }}</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="数量">
+            <el-input-number v-model="orderForm.quantity" :min="1" :max="20" size="small" controls-position="right"></el-input-number>
+          </el-form-item>
+          <el-form-item label="备注">
+            <el-input v-model="orderForm.remark" placeholder="如有特殊要求请备注" size="small"></el-input>
+          </el-form-item>
+        </el-form>
+        <div class="order-total">
+          合计：<span class="price-text">¥{{ orderTotal }}</span>
+        </div>
+      </div>
+      <span slot="footer">
+        <el-button @click="orderVisible = false">取消</el-button>
+        <el-button type="primary" :loading="addingCart" @click="confirmOrder">加入购物车</el-button>
+      </span>
+    </el-dialog>
   </div>
 </template>
 
 <script>
-import { banners, categories, timeline } from '@/mock/data'
+import { banners, categories, timeline, sizeOptions, sugarOptions, iceOptions } from '@/mock/data'
 
 export default {
   name: 'HomeView',
@@ -166,7 +211,20 @@ export default {
       banners,
       categories,
       timeline,
+      sizeOptions,
+      sugarOptions,
+      iceOptions,
       displayCoupons: [],
+      orderVisible: false,
+      orderDrink: null,
+      addingCart: false,
+      orderForm: {
+        size: 'medium',
+        sugar: 'seventy',
+        ice: 'normal',
+        quantity: 1,
+        remark: ''
+      },
       statsOverview: [
         { label: '今日订单', value: '328', icon: 'el-icon-document', color: '#e74c3c' },
         { label: '今日营收', value: '¥5,680', icon: 'el-icon-money', color: '#f39c12' },
@@ -181,9 +239,19 @@ export default {
     },
     hotDrinks() {
       return this.$store.getters.activeDrinks.filter(d => d.isHot || d.isNew).slice(0, 4)
+    },
+    orderTotal() {
+      if (!this.orderDrink) return 0
+      const sizeExtra = this.sizeOptions.find(s => s.value === this.orderForm.size)?.extra || 0
+      return ((this.orderDrink.price + sizeExtra) * this.orderForm.quantity).toFixed(2)
     }
   },
   methods: {
+    /**
+     * 根据饮品分类 ID 返回对应的渐变背景色
+     * @param {number} categoryId - 分类 ID
+     * @returns {string} CSS 渐变背景值
+     */
     getDrinkBg(categoryId) {
       const bgs = {
         1: 'linear-gradient(135deg, #ffecd2, #fcb69f)',
@@ -195,16 +263,45 @@ export default {
       }
       return bgs[categoryId] || bgs[1]
     },
+    /**
+     * 获取分类的 emoji 图标
+     * @param {number} categoryId - 分类 ID
+     * @returns {string} emoji 图标
+     */
     getCategoryIcon(categoryId) {
       const cat = this.categories.find(c => c.id === categoryId)
       return cat ? cat.icon : '🧋'
     },
+    /**
+     * 跳转到饮品菜单页，并按分类筛选
+     * @param {number} categoryId - 分类 ID
+     */
     goMenu(categoryId) {
       this.$router.push({ path: '/menu', query: { category: categoryId } })
     },
+    /**
+     * 打开加购弹窗，展示指定饮品的详情
+     * @param {number} drinkId - 饮品 ID
+     */
     goToDrink(drinkId) {
-      this.$router.push({ path: '/menu', query: { drinkId } })
+      const drink = this.$store.getters.activeDrinks.find(d => d.id === drinkId)
+      if (drink) {
+        this.showAddCartDialog(drink)
+      }
     },
+    /**
+     * 展示加购弹窗
+     * @param {Object} drink - 饮品对象
+     */
+    showAddCartDialog(drink) {
+      this.orderDrink = drink
+      this.orderForm = { size: 'medium', sugar: 'seventy', ice: 'normal', quantity: 1, remark: '' }
+      this.orderVisible = true
+    },
+    /**
+     * 快速加入购物车（使用默认规格：中杯/七分糖/正常冰）
+     * @param {Object} drink - 饮品对象
+     */
     quickAdd(drink) {
       this.$store.dispatch('addToCart', {
         id: drink.id,
@@ -218,10 +315,39 @@ export default {
       })
       this.$message.success(`已将 ${drink.name} 加入购物车`)
     },
+    /**
+     * 领取优惠券
+     * 调用 Vuex mutation 标记为已领取，并刷新本地展示数据
+     * @param {Object} coupon - 优惠券对象
+     */
     claimCoupon(coupon) {
       this.$store.commit('CLAIM_COUPON', coupon.id)
       this.displayCoupons = [...this.$store.state.coupons]
       this.$message.success(`成功领取「${coupon.name}」`)
+    },
+    /**
+     * 确认加入购物车（加购弹窗）
+     */
+    confirmOrder() {
+      this.addingCart = true
+      const sizeLabel = this.sizeOptions.find(s => s.value === this.orderForm.size)?.label || '中杯'
+      const sizeExtra = this.sizeOptions.find(s => s.value === this.orderForm.size)?.extra || 0
+      setTimeout(() => {
+        this.$store.dispatch('addToCart', {
+          id: this.orderDrink.id,
+          name: this.orderDrink.name,
+          price: this.orderDrink.price + sizeExtra,
+          size: sizeLabel,
+          sugar: this.sugarOptions.find(s => s.value === this.orderForm.sugar)?.label || '',
+          ice: this.iceOptions.find(s => s.value === this.orderForm.ice)?.label || '',
+          image: this.orderDrink.image,
+          quantity: this.orderForm.quantity,
+          remark: this.orderForm.remark
+        })
+        this.$message.success(`已将 ${this.orderForm.quantity} 杯 ${this.orderDrink.name} 加入购物车`)
+        this.addingCart = false
+        this.orderVisible = false
+      }, 500)
     }
   },
   created() {
@@ -339,7 +465,13 @@ export default {
   }
 }
 
-/* 分类 */
+/* 分类 - 使用 CSS Grid 实现响应式折行 */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: $spacing-md;
+}
+
 .category-card {
   display: flex;
   flex-direction: column;
@@ -362,12 +494,26 @@ export default {
     font-size: $font-sm;
     color: $text-regular;
     font-weight: 500;
+    white-space: nowrap;
   }
 }
 
-/* 饮品卡片 */
+/* 饮品卡片 - 使用 CSS Grid 实现响应式折行和等高 */
+.hot-drinks-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $spacing-md;
+}
+
+.hot-drink-col {
+  display: flex;
+}
+
 .drink-card {
-  margin-bottom: $spacing-md;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
   .drink-image {
     height: 160px;
     display: flex;
@@ -392,17 +538,26 @@ export default {
   }
   .drink-info {
     padding: $spacing-md;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
   .drink-name {
     font-size: $font-lg;
     font-weight: 600;
     color: $text-primary;
     margin-bottom: $spacing-xs;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .drink-desc {
     font-size: $font-xs;
     color: $text-secondary;
     margin-bottom: $spacing-sm;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .drink-meta {
     display: flex;
@@ -430,6 +585,7 @@ export default {
   }
   .add-cart-btn {
     width: 100%;
+    margin-top: auto;
   }
 }
 
@@ -446,6 +602,7 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: column;
+  width: 100%;
 }
 
 .coupon-list {
@@ -529,7 +686,17 @@ export default {
   }
 }
 
-/* 数据概览 */
+/* 数据概览 - 使用 CSS Grid 实现响应式 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $spacing-md;
+}
+
+.stat-grid-item {
+  display: flex;
+}
+
 .stat-card {
   display: flex;
   align-items: center;
@@ -562,10 +729,185 @@ export default {
     font-size: $font-xxl;
     font-weight: 700;
     color: $text-primary;
+    white-space: nowrap;
   }
   .stat-label {
     font-size: $font-sm;
     color: $text-secondary;
+    white-space: nowrap;
+  }
+}
+
+/* ===== 响应式适配 ===== */
+
+/* 平板（<= 992px） */
+@media screen and (max-width: 992px) {
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .hot-drinks-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .coupon-timeline-row {
+    flex-direction: column !important;
+    & > .el-col {
+      max-width: 100%;
+      flex: 0 0 100%;
+    }
+  }
+  .banner-title {
+    font-size: 28px;
+  }
+  .banner-img-wrap {
+    width: 160px;
+    height: 160px;
+    .banner-drink-img {
+      width: 130px;
+      height: 130px;
+    }
+  }
+}
+
+/* 手机（<= 768px） */
+@media screen and (max-width: 768px) {
+  .banner-section {
+    padding: $spacing-sm;
+    padding-top: $spacing-sm;
+    ::v-deep .el-carousel__container {
+      border-radius: $radius-md;
+    }
+  }
+  .banner-item {
+    padding: 0 5%;
+  }
+  .banner-title {
+    font-size: 22px;
+  }
+  .banner-subtitle {
+    font-size: $font-sm;
+  }
+  .banner-img-wrap {
+    width: 120px;
+    height: 120px;
+    .banner-drink-img {
+      width: 100px;
+      height: 100px;
+    }
+  }
+  .banner-btn {
+    padding: 8px 20px;
+    font-size: $font-sm;
+  }
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: $spacing-sm;
+  }
+  .category-card {
+    padding: $spacing-sm;
+    .cat-icon {
+      font-size: 28px;
+    }
+    .cat-name {
+      font-size: $font-xs;
+    }
+  }
+  .hot-drinks-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+  .stat-card {
+    padding: $spacing-md;
+    .stat-value {
+      font-size: $font-xl;
+    }
+  }
+  .coupon-left {
+    width: 100px;
+    padding: $spacing-sm;
+    .coupon-value .amount {
+      font-size: 24px;
+    }
+    .coupon-condition {
+      font-size: 11px;
+    }
+  }
+  .coupon-right {
+    padding: $spacing-sm;
+    .coupon-name {
+      font-size: $font-sm;
+    }
+  }
+  .timeline-section {
+    .timeline-card {
+      h4 {
+        font-size: $font-sm;
+      }
+      p {
+        font-size: $font-xs;
+      }
+    }
+  }
+}
+
+/* 超小屏幕（<= 480px） */
+@media screen and (max-width: 480px) {
+  .hot-drinks-grid {
+    grid-template-columns: 1fr;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 加购弹窗 */
+.order-dialog-body {
+  ::v-deep .el-input-number {
+    width: 130px;
+    .el-input__inner {
+      padding-left: 12px;
+      padding-right: 36px;
+    }
+  }
+}
+.order-dialog {
+  .order-drink-header {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+    margin-bottom: $spacing-lg;
+    padding-bottom: $spacing-md;
+    border-bottom: 1px solid $border-light;
+    h3 { font-size: $font-lg; color: $text-primary; }
+    p { font-size: $font-sm; color: $text-secondary; }
+  }
+  .order-drink-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    flex-shrink: 0;
+    overflow: hidden;
+    .order-drink-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+  .order-total {
+    text-align: right;
+    font-size: $font-lg;
+    padding-top: $spacing-md;
+    border-top: 1px solid $border-light;
   }
 }
 </style>

@@ -75,6 +75,10 @@ export default {
     }
   },
   computed: {
+    /**
+     * 合并 mock 预置订单和用户实际提交的订单
+     * store 中的订单排在前面（最新的在最前）
+     */
     orderList() {
       // 合并 mock 订单和用户提交的订单，按时间倒序
       const storeOrders = this.$store.state.orders || []
@@ -86,15 +90,27 @@ export default {
     }
   },
   methods: {
+    /** Tab 切换回调（预留扩展，如加载动画等） */
     handleTabClick() {},
+    /**
+     * 将订单状态码转换为中文显示文本
+     * @param {string} status - 状态码（pending/delivering/completed）
+     * @returns {string} 中文状态文本
+     */
     statusText(status) {
       const map = { pending: '待处理', delivering: '配送中', completed: '已完成' }
       return map[status] || status
     },
+    /**
+     * 将订单状态码转换为 Element UI Tag 的 type 属性
+     * @param {string} status - 状态码
+     * @returns {string} Tag 类型（warning/空字符串/success）
+     */
     statusType(status) {
       const map = { pending: 'warning', delivering: '', completed: 'success' }
       return map[status] || 'info'
     },
+    /** 将订单状态映射为 el-steps 的 active 步骤索引 */
     getStepActive(status) {
       const map = { pending: 1, delivering: 2, completed: 3 }
       return map[status] || 0

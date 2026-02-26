@@ -1,5 +1,5 @@
-// 占位图 - 使用 SVG data URI 确保可正确加载
-const PLACEHOLDER_IMG = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200" fill="%23e74c3c"%3E%3Crect width="200" height="200" fill="%23faf7f4"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-size="60"%3E🧋%3C/text%3E%3C/svg%3E'
+// 占位图 - 从统一资源管理模块导入
+import { getDrinkImage, PLACEHOLDER_IMG } from '@/assets'
 
 // Mock 数据 - 饮品分类
 export const categories = [
@@ -11,23 +11,13 @@ export const categories = [
   { id: 6, name: '特调系列', icon: '🍹' }
 ]
 
-// 饮品图片映射
-const drinkImages = {
-  1: require('@/img/zhenzhu.webp'),
-  2: require('@/img/yuni.webp'),
-  3: require('@/img/heitang.webp'),
-  4: require('@/img/yangzhiganlu.webp'),
-  5: require('@/img/baixiangguo.webp'),
-  6: require('@/img/meimeimei.webp'),
-  7: require('@/img/shengye.webp'),
-  8: require('@/img/meishi.webp'),
-  9: require('@/img/jiaotang.webp'),
-  10: require('@/img/mangguo.webp'),
-  11: require('@/img/aoliao.webp'),
-  12: require('@/img/chengzhi.webp'),
-  13: require('@/img/xigua.webp'),
-  14: require('@/img/riluo.webp'),
-  15: require('@/img/guihua.webp')
+/**
+ * 饮品图片映射 - 通过统一资源管理模块获取
+ * 后续切换 CDN 只需修改 @/assets/index.js 即可
+ */
+const drinkImages = {}
+for (let i = 1; i <= 15; i++) {
+  drinkImages[i] = getDrinkImage(i)
 }
 
 // Mock 数据 - 饮品列表
@@ -94,10 +84,10 @@ export const orders = [
   { id: 'ORD20260215004', items: [{ name: '超级莓莓莓', size: '大杯', quantity: 2, price: 19 }], total: 38, status: 'pending', createTime: '2026-02-15 09:20:00', address: '3号门店自取' }
 ]
 
-// Mock 数据 - 用户
+// Mock 数据 - 用户（预置测试账号）
 export const users = [
-  { username: 'admin', password: '123456', nickname: '管理员', role: 'admin', avatar: PLACEHOLDER_IMG },
-  { username: 'user', password: '123456', nickname: '茶饮爱好者', role: 'user', avatar: PLACEHOLDER_IMG }
+  { username: 'admin', password: '123456', nickname: '管理员', role: 'admin', avatar: PLACEHOLDER_IMG, phone: '13800000001', registerTime: '2025-01-01 00:00:00' },
+  { username: 'user', password: '123456', nickname: '茶饮爱好者', role: 'user', avatar: PLACEHOLDER_IMG, phone: '13800000002', registerTime: '2025-06-15 10:30:00' }
 ]
 
 // Mock 数据 - 时间线（门店动态）

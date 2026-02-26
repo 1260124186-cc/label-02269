@@ -29,9 +29,24 @@
       </div>
       <div class="login-right">
         <div class="login-card">
-          <h2 class="login-title">欢迎登录</h2>
-          <p class="login-subtitle">登录后享受更多会员权益</p>
+          <!-- 登录/注册 Tab 切换 -->
+          <div class="auth-tabs">
+            <span
+              class="auth-tab"
+              :class="{ active: activeTab === 'login' }"
+              @click="switchTab('login')"
+            >登录</span>
+            <span
+              class="auth-tab"
+              :class="{ active: activeTab === 'register' }"
+              @click="switchTab('register')"
+            >注册</span>
+          </div>
+          <p class="login-subtitle">{{ activeTab === 'login' ? '登录后享受更多会员权益' : '注册成为会员，享受专属优惠' }}</p>
+
+          <!-- ========== 登录表单 ========== -->
           <el-form
+            v-show="activeTab === 'login'"
             ref="loginForm"
             :model="form"
             :rules="rules"
@@ -72,9 +87,71 @@
               </el-button>
             </el-form-item>
           </el-form>
-          <div class="login-footer">
-            <span class="footer-text">测试账号：admin / 123456 或 user / 123456</span>
-          </div>
+
+          <!-- ========== 注册表单 ========== -->
+          <el-form
+            v-show="activeTab === 'register'"
+            ref="registerForm"
+            :model="registerForm"
+            :rules="registerRules"
+            class="login-form"
+            @submit.native.prevent="handleRegister"
+          >
+            <el-form-item prop="username">
+              <el-input
+                v-model="registerForm.username"
+                prefix-icon="el-icon-user"
+                placeholder="请设置用户名"
+                clearable
+              ></el-input>
+            </el-form-item>
+            <el-form-item prop="nickname">
+              <el-input
+                v-model="registerForm.nickname"
+                prefix-icon="el-icon-s-custom"
+                placeholder="请输入昵称"
+                clearable
+              ></el-input>
+            </el-form-item>
+            <el-form-item prop="phone">
+              <el-input
+                v-model="registerForm.phone"
+                prefix-icon="el-icon-phone"
+                placeholder="请输入手机号"
+                clearable
+                maxlength="11"
+              ></el-input>
+            </el-form-item>
+            <el-form-item prop="password">
+              <el-input
+                v-model="registerForm.password"
+                prefix-icon="el-icon-lock"
+                placeholder="请设置密码（至少6位）"
+                show-password
+                clearable
+              ></el-input>
+            </el-form-item>
+            <el-form-item prop="confirmPassword">
+              <el-input
+                v-model="registerForm.confirmPassword"
+                prefix-icon="el-icon-lock"
+                placeholder="请再次输入密码"
+                show-password
+                clearable
+              ></el-input>
+            </el-form-item>
+            <el-form-item>
+              <el-button
+                type="primary"
+                :loading="registerLoading"
+                class="login-btn"
+                @click="handleRegister"
+              >
+                {{ registerLoading ? '注册中...' : '注 册' }}
+              </el-button>
+            </el-form-item>
+          </el-form>
+
         </div>
       </div>
     </div>
@@ -83,44 +160,209 @@
 
 <script>
 import { users } from '@/mock/data'
+import { hashPassword } from '@/utils/security'
 
 export default {
   name: 'LoginView',
   data() {
+    /** 确认密码校验器 */
+    const validateConfirmPassword = (rule, value, callback) => {
+      if (value !== this.registerForm.password) {
+        callback(new Error('两次输入的密码不一致'))
+      } else {
+        callback()
+      }
+    }
+    /** 用户名唯一性校验器 */
+    const validateUniqueUsername = (rule, value, callback) => {
+      const allUsers = this.getAllUsers()
+      if (allUsers.find(u => u.username === value)) {
+        callback(new Error('该用户名已被注册'))
+      } else {
+        callback()
+      }
+    }
+    /** 手机号格式校验器 */
+    const validatePhone = (rule, value, callback) => {
+      if (value && !/^1[3-9]\d{9}$/.test(value)) {
+        callback(new Error('请输入正确的手机号'))
+      } else {
+        callback()
+      }
+    }
+
     return {
+      /** 当前激活的 Tab：login / register */
+      activeTab: 'login',
+      // ---- 登录表单 ----
       form: {
         username: '',
         password: ''
       },
       rules: {
         username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-        password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+        password: [
+          { required: true, message: '请输入密码', trigger: 'blur' },
+          { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+        ]
       },
-      loading: false
+      loading: false,
+      // ---- 注册表单 ----
+      registerForm: {
+        username: '',
+        nickname: '',
+        phone: '',
+        password: '',
+        confirmPassword: ''
+      },
+      registerRules: {
+        username: [
+          { required: true, message: '请设置用户名', trigger: 'blur' },
+          { min: 3, max: 20, message: '用户名长度为 3-20 个字符', trigger: 'blur' },
+          { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' },
+          { validator: validateUniqueUsername, trigger: 'blur' }
+        ],
+        nickname: [
+          { required: true, message: '请输入昵称', trigger: 'blur' },
+          { min: 2, max: 16, message: '昵称长度为 2-16 个字符', trigger: 'blur' }
+        ],
+        phone: [
+          { required: true, message: '请输入手机号', trigger: 'blur' },
+          { validator: validatePhone, trigger: 'blur' }
+        ],
+        password: [
+          { required: true, message: '请设置密码', trigger: 'blur' },
+          { min: 6, max: 32, message: '密码长度为 6-32 个字符', trigger: 'blur' }
+        ],
+        confirmPassword: [
+          { required: true, message: '请再次输入密码', trigger: 'blur' },
+          { validator: validateConfirmPassword, trigger: 'blur' }
+        ]
+      },
+      registerLoading: false
     }
   },
   methods: {
+    /**
+     * 获取所有用户（Mock 预置 + 已注册用户）
+     * @returns {Array} 用户列表
+     */
+    getAllUsers() {
+      const registered = JSON.parse(localStorage.getItem('drink_registered_users') || '[]')
+      return [...users, ...registered]
+    },
+
+    /**
+     * 切换登录/注册 Tab
+     * 切换时重置对应表单的校验状态
+     * @param {string} tab - 'login' 或 'register'
+     */
+    switchTab(tab) {
+      this.activeTab = tab
+      this.$nextTick(() => {
+        if (tab === 'login' && this.$refs.registerForm) {
+          this.$refs.registerForm.clearValidate()
+        }
+        if (tab === 'register' && this.$refs.loginForm) {
+          this.$refs.loginForm.clearValidate()
+        }
+      })
+    },
+
+    /**
+     * 处理登录
+     * 1. 表单校验 → 2. 密码 SHA-256 哈希 → 3. 比对用户（含已注册用户）→ 4. 登录成功跳转
+     */
     handleLogin() {
-      this.$refs.loginForm.validate(valid => {
+      this.$refs.loginForm.validate(async (valid) => {
         if (!valid) return
         this.loading = true
-        setTimeout(() => {
-          const user = users.find(
-            u => u.username === this.form.username && u.password === this.form.password
-          )
+        try {
+          const passwordHash = await hashPassword(this.form.password)
+          // 模拟网络延迟
+          await new Promise(resolve => setTimeout(resolve, 800))
+
+          const allUsers = this.getAllUsers()
+          const inputHash = passwordHash
+          const user = allUsers.find(u => u.username === this.form.username)
+
           if (user) {
-            this.$store.dispatch('login', {
-              username: user.username,
-              nickname: user.nickname,
-              role: user.role
-            })
-            this.$message.success(`欢迎回来，${user.nickname}！`)
-            this.$router.push('/home')
+            // 对用户密码做哈希后比对
+            const storedHash = await hashPassword(user.password)
+            if (inputHash === storedHash) {
+              this.$store.dispatch('login', {
+                username: user.username,
+                nickname: user.nickname,
+                role: user.role,
+                phone: user.phone || '',
+                registerTime: user.registerTime || ''
+              })
+              this.$message.success(`欢迎回来，${user.nickname}！`)
+              this.$router.push('/home')
+            } else {
+              this.$message.error('用户名或密码错误')
+            }
           } else {
             this.$message.error('用户名或密码错误')
           }
+        } catch (err) {
+          this.$message.error('登录失败，请重试')
+        } finally {
           this.loading = false
-        }, 800)
+        }
+      })
+    },
+
+    /**
+     * 处理注册
+     * 1. 表单校验 → 2. 用户名唯一性检查 → 3. 写入 localStorage → 4. 自动登录
+     */
+    handleRegister() {
+      this.$refs.registerForm.validate(async (valid) => {
+        if (!valid) return
+        this.registerLoading = true
+        try {
+          // 模拟网络延迟
+          await new Promise(resolve => setTimeout(resolve, 800))
+
+          // 再次检查用户名唯一性（防止并发）
+          const allUsers = this.getAllUsers()
+          if (allUsers.find(u => u.username === this.registerForm.username)) {
+            this.$message.error('该用户名已被注册，请更换')
+            return
+          }
+
+          // 构建新用户对象
+          const newUser = {
+            username: this.registerForm.username,
+            password: this.registerForm.password,
+            nickname: this.registerForm.nickname,
+            phone: this.registerForm.phone,
+            role: 'user',
+            registerTime: new Date().toLocaleString('zh-CN', { hour12: false })
+          }
+
+          // 持久化到 localStorage（已注册用户列表）
+          const registered = JSON.parse(localStorage.getItem('drink_registered_users') || '[]')
+          registered.push(newUser)
+          localStorage.setItem('drink_registered_users', JSON.stringify(registered))
+
+          // 注册成功后自动登录
+          this.$store.dispatch('login', {
+            username: newUser.username,
+            nickname: newUser.nickname,
+            role: newUser.role,
+            phone: newUser.phone,
+            registerTime: newUser.registerTime
+          })
+
+          this.$message.success(`注册成功！欢迎你，${newUser.nickname}`)
+          this.$router.push('/home')
+        } catch (err) {
+          this.$message.error('注册失败，请重试')
+        } finally {
+          this.registerLoading = false
+        }
       })
     }
   }
@@ -254,6 +496,7 @@ export default {
   font-size: $font-sm;
   color: $text-secondary;
   margin-bottom: $spacing-xl;
+  text-align: center;
 }
 
 .login-form {
@@ -278,15 +521,31 @@ export default {
   letter-spacing: 4px;
 }
 
-.login-footer {
-  text-align: center;
-  margin-top: $spacing-md;
-  .footer-text {
-    font-size: $font-xs;
-    color: $text-secondary;
-    background: $bg-section;
-    padding: $spacing-xs $spacing-md;
-    border-radius: $radius-sm;
+/* 登录/注册 Tab 切换 */
+.auth-tabs {
+  display: flex;
+  justify-content: center;
+  gap: $spacing-xl;
+  margin-bottom: $spacing-sm;
+}
+
+.auth-tab {
+  font-size: 22px;
+  font-weight: 600;
+  color: $text-secondary;
+  cursor: pointer;
+  padding-bottom: $spacing-xs;
+  border-bottom: 3px solid transparent;
+  transition: all 0.3s ease;
+  user-select: none;
+
+  &:hover {
+    color: $primary-color;
+  }
+
+  &.active {
+    color: $text-primary;
+    border-bottom-color: $primary-color;
   }
 }
 </style>

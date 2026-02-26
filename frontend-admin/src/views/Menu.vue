@@ -44,13 +44,13 @@
       <span class="result-count">共 {{ filteredDrinks.length }} 款饮品</span>
     </div>
 
-    <!-- 卡片视图 -->
+    <!-- 卡片视图 - 使用 CSS Grid 实现响应式折行和等高 -->
     <div v-if="viewMode === 'card'" class="card-view">
-      <el-row :gutter="16">
-        <el-col :span="6" v-for="drink in paginatedDrinks" :key="drink.id">
+      <div class="menu-card-grid">
+        <div class="menu-card-col" v-for="drink in paginatedDrinks" :key="drink.id">
           <el-card shadow="hover" class="menu-drink-card" :body-style="{ padding: '0' }">
             <div class="drink-img" :style="{ background: getDrinkBg(drink.category) }">
-              <img :src="drink.image" :alt="drink.name" class="drink-real-img" />
+              <img v-lazy-img="drink.image" :alt="drink.name" class="drink-real-img" />
               <div class="drink-tags">
                 <el-tag v-if="drink.isNew" size="mini" type="danger">新品</el-tag>
                 <el-tag v-if="drink.isHot" size="mini" type="warning">热卖</el-tag>
@@ -68,8 +68,8 @@
               </el-button>
             </div>
           </el-card>
-        </el-col>
-      </el-row>
+        </div>
+      </div>
     </div>
 
     <!-- 表格视图 -->
@@ -80,7 +80,7 @@
           <template slot-scope="{ row }">
             <div class="table-drink-info">
               <div class="table-drink-icon" :style="{ background: getDrinkBg(row.category) }">
-                <img :src="row.image" :alt="row.name" class="table-drink-img" />
+                <img v-lazy-img="row.image" :alt="row.name" class="table-drink-img" />
               </div>
               <div>
                 <div class="table-drink-name">
@@ -136,7 +136,7 @@
       <div v-if="orderDrink" class="order-dialog order-dialog-body">
         <div class="order-drink-header">
           <div class="order-drink-icon" :style="{ background: getDrinkBg(orderDrink.category) }">
-            <img :src="orderDrink.image" :alt="orderDrink.name" class="order-drink-img" />
+            <img v-lazy-img="orderDrink.image" :alt="orderDrink.name" class="order-drink-img" />
           </div>
           <div>
             <h3>{{ orderDrink.name }}</h3>
@@ -211,9 +211,14 @@ export default {
     }
   },
   computed: {
+    /** 获取所有上架中的饮品（从 Vuex getter 获取） */
     allDrinks() {
       return this.$store.getters.activeDrinks
     },
+    /**
+     * 根据搜索关键词、分类、价格区间、排序方式过滤并排序饮品列表
+     * 过滤链：关键词搜索 → 分类筛选 → 价格区间 → 排序
+     */
     filteredDrinks() {
       let list = [...this.allDrinks]
       if (this.search) {
@@ -233,6 +238,10 @@ export default {
       const start = (this.currentPage - 1) * this.pageSize
       return this.filteredDrinks.slice(start, start + this.pageSize)
     },
+    /**
+     * 计算当前点单的总价
+     * 总价 = (饮品基础价 + 杯型加价) × 数量
+     */
     orderTotal() {
       if (!this.orderDrink) return 0
       const sizeExtra = this.sizeOptions.find(s => s.value === this.orderForm.size)?.extra || 0
@@ -251,9 +260,16 @@ export default {
     }
   },
   methods: {
+    /** 筛选条件变更时重置分页到第一页 */
     handleFilter() {
       this.currentPage = 1
     },
+    /**
+     * 根据饮品分类 ID 返回对应的渐变背景色
+     * 用于卡片和表格中饮品图片的背景装饰
+     * @param {number} categoryId - 分类 ID
+     * @returns {string} CSS 渐变背景值
+     */
     getDrinkBg(categoryId) {
       const bgs = {
         1: 'linear-gradient(135deg, #ffecd2, #fcb69f)',
@@ -265,15 +281,29 @@ export default {
       }
       return bgs[categoryId] || bgs[1]
     },
+    /**
+     * 获取分类的 emoji 图标
+     * @param {number} categoryId - 分类 ID
+     * @returns {string} emoji 图标
+     */
     getCategoryIcon(categoryId) {
       const cat = this.categories.find(c => c.id === categoryId)
       return cat ? cat.icon : '🧋'
     },
+    /**
+     * 打开点单弹窗，初始化规格选项为默认值
+     * @param {Object} drink - 选中的饮品对象
+     */
     openOrder(drink) {
       this.orderDrink = drink
       this.orderForm = { size: 'medium', sugar: 'seventy', ice: 'normal', quantity: 1, remark: '' }
       this.orderVisible = true
     },
+    /**
+     * 确认加入购物车
+     * 将选中的饮品及规格（杯型/甜度/温度/数量）组装后提交到 Vuex
+     * 模拟 500ms 延迟以展示 loading 效果
+     */
     confirmOrder() {
       this.addingCart = true
       const sizeLabel = this.sizeOptions.find(s => s.value === this.orderForm.size)?.label || '中杯'
@@ -334,8 +364,22 @@ export default {
   }
 }
 
+/* 卡片网格 - 响应式折行和等高 */
+.menu-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $spacing-md;
+}
+
+.menu-card-col {
+  display: flex;
+}
+
 .menu-drink-card {
-  margin-bottom: $spacing-md;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
   .drink-img {
     height: 140px;
     display: flex;
@@ -358,15 +402,24 @@ export default {
   }
   .drink-body {
     padding: $spacing-md;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     h4 {
       font-size: $font-lg;
       color: $text-primary;
       margin-bottom: $spacing-xs;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .desc {
       font-size: $font-xs;
       color: $text-secondary;
       margin-bottom: $spacing-sm;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .meta-row {
       display: flex;
@@ -377,13 +430,15 @@ export default {
         color: $primary-color;
         font-size: $font-xl;
         font-weight: 700;
+        white-space: nowrap;
       }
       .sales {
         font-size: $font-xs;
         color: $text-secondary;
+        white-space: nowrap;
       }
     }
-    .el-button { width: 100%; }
+    .el-button { width: 100%; margin-top: auto; }
   }
 }
 
@@ -467,6 +522,46 @@ export default {
     font-size: $font-lg;
     padding-top: $spacing-md;
     border-top: 1px solid $border-light;
+  }
+}
+
+/* ===== 响应式适配 ===== */
+
+/* 平板（<= 992px） */
+@media screen and (max-width: 992px) {
+  .menu-card-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .filter-bar .el-row {
+    flex-wrap: wrap;
+    .el-col {
+      margin-bottom: $spacing-sm;
+    }
+  }
+}
+
+/* 手机（<= 768px） */
+@media screen and (max-width: 768px) {
+  .menu-card-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+  .filter-bar {
+    .el-row {
+      flex-wrap: wrap;
+    }
+  }
+  .price-filter {
+    .el-input-number {
+      width: 70px;
+    }
+  }
+}
+
+/* 超小屏幕（<= 480px） */
+@media screen and (max-width: 480px) {
+  .menu-card-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

@@ -66,6 +66,12 @@ const router = new VueRouter({
   routes
 })
 
+/**
+ * 路由全局前置守卫
+ * 1. 未登录用户（无 token）访问非登录页 → 重定向到 /login
+ * 2. 需要管理员权限的页面（meta.requireAdmin）→ 非管理员重定向到 /home
+ * 3. 动态设置页面标题
+ */
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('drink_token')
   if (to.path !== '/login' && !token) {

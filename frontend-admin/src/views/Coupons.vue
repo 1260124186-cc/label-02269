@@ -3,30 +3,24 @@
     <h3 class="section-title">优惠券中心</h3>
 
     <!-- 优惠券统计 -->
-    <el-row :gutter="16" class="coupon-stats">
-      <el-col :span="8">
-        <div class="stat-item" style="border-left:4px solid #e74c3c">
-          <div class="stat-num" style="color:#e74c3c">{{ availableCount }}</div>
-          <div class="stat-text">可领取</div>
-        </div>
-      </el-col>
-      <el-col :span="8">
-        <div class="stat-item" style="border-left:4px solid #27ae60">
-          <div class="stat-num" style="color:#27ae60">{{ claimedCount }}</div>
-          <div class="stat-text">已领取</div>
-        </div>
-      </el-col>
-      <el-col :span="8">
-        <div class="stat-item" style="border-left:4px solid #7f8c8d">
-          <div class="stat-num" style="color:#7f8c8d">{{ couponList.length }}</div>
-          <div class="stat-text">全部</div>
-        </div>
-      </el-col>
-    </el-row>
+    <div class="coupon-stats-grid">
+      <div class="stat-item" style="border-left:4px solid #e74c3c">
+        <div class="stat-num" style="color:#e74c3c">{{ availableCount }}</div>
+        <div class="stat-text">可领取</div>
+      </div>
+      <div class="stat-item" style="border-left:4px solid #27ae60">
+        <div class="stat-num" style="color:#27ae60">{{ claimedCount }}</div>
+        <div class="stat-text">已领取</div>
+      </div>
+      <div class="stat-item" style="border-left:4px solid #7f8c8d">
+        <div class="stat-num" style="color:#7f8c8d">{{ couponList.length }}</div>
+        <div class="stat-text">全部</div>
+      </div>
+    </div>
 
-    <!-- 优惠券列表 -->
-    <el-row :gutter="16" class="coupon-row">
-      <el-col :span="8" v-for="coupon in couponList" :key="coupon.id">
+    <!-- 优惠券列表 - 使用 CSS Grid 响应式折行 -->
+    <div class="coupon-grid">
+      <div class="coupon-grid-item" v-for="coupon in couponList" :key="coupon.id">
         <div class="coupon-card-lg" :class="{ claimed: coupon.claimed }">
           <div class="coupon-top" :style="{ background: coupon.claimed ? '#bdc3c7' : 'linear-gradient(135deg, #e74c3c, #ff6b6b)' }">
             <div class="coupon-value-lg" v-if="coupon.type === 'amount'">
@@ -59,8 +53,8 @@
           <div class="coupon-circle left"></div>
           <div class="coupon-circle right"></div>
         </div>
-      </el-col>
-    </el-row>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -82,6 +76,11 @@ export default {
     }
   },
   methods: {
+    /**
+     * 领取优惠券
+     * 调用 Vuex mutation 将优惠券标记为已领取
+     * @param {Object} coupon - 优惠券对象
+     */
     claimCoupon(coupon) {
       this.$store.commit('CLAIM_COUPON', coupon.id)
       this.$message.success(`成功领取「${coupon.name}」`)
@@ -91,7 +90,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.coupon-stats {
+.coupon-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $spacing-md;
   margin-bottom: $spacing-lg;
 }
 
@@ -126,13 +128,14 @@ export default {
   }
 }
 
-.coupon-row {
-  display: flex !important;
-  flex-wrap: wrap;
-  & > .el-col {
-    display: flex;
-    margin-bottom: $spacing-md;
-  }
+.coupon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $spacing-md;
+}
+
+.coupon-grid-item {
+  display: flex;
 }
 
 .coupon-card-lg {
@@ -186,6 +189,9 @@ export default {
   font-weight: 600;
   color: $text-primary;
   margin-bottom: $spacing-xs;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .coupon-expiry-lg {
@@ -208,5 +214,32 @@ export default {
   transform: translateY(-50%);
   &.left { left: -10px; }
   &.right { right: -10px; }
+}
+
+/* ===== 响应式适配 ===== */
+
+@media screen and (max-width: 992px) {
+  .coupon-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .coupon-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+  .stat-item {
+    padding: $spacing-md;
+    .stat-num {
+      font-size: 24px;
+    }
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .coupon-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

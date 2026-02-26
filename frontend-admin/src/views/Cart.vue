@@ -22,7 +22,7 @@
             <div class="cart-items">
               <div v-for="(row, index) in cart" :key="index" class="cart-item">
                 <div class="cart-item-img">
-                  <img v-if="row.image" :src="row.image" :alt="row.name" />
+                  <img v-if="row.image" v-lazy-img="row.image" :alt="row.name" />
                   <span v-else class="cart-item-emoji">🧋</span>
                 </div>
                 <div class="cart-item-info">
@@ -111,6 +111,12 @@ export default {
     availableCoupons() {
       return this.claimedCoupons
     },
+    /**
+     * 计算优惠券抵扣金额
+     * - amount 类型：满足最低消费后直接减免固定金额
+     * - percent 类型：按折扣比例计算减免（如 8 折 → 减免 20%）
+     * - bogo 类型：暂不计算抵扣
+     */
     couponDiscount() {
       if (!this.selectedCoupon) return 0
       const coupon = this.availableCoupons.find(c => c.id === this.selectedCoupon)
@@ -124,26 +130,39 @@ export default {
       }
       return 0
     },
+    /** 最终应付金额 = 商品总价 - 优惠券抵扣，最低为 0 */
     finalTotal() {
       return Math.max(0, (parseFloat(this.cartTotal) - this.couponDiscount)).toFixed(2)
     }
   },
   methods: {
+    /**
+     * 更新购物车中指定商品的数量
+     * @param {number} index - 商品在购物车中的索引
+     * @param {number} quantity - 新数量
+     */
     updateQuantity(index, quantity) {
       this.$store.commit('UPDATE_CART_ITEM', { index, quantity })
     },
+    /** 移除购物车中指定位置的商品（需用户确认） */
     removeItem(index) {
       this.$confirm('确定要移除该商品吗？', '提示', { type: 'warning' }).then(() => {
         this.$store.commit('REMOVE_CART_ITEM', index)
         this.$message.success('已移除')
       }).catch(() => {})
     },
+    /** 清空购物车所有商品（需用户确认） */
     clearCart() {
       this.$confirm('确定要清空购物车吗？', '提示', { type: 'warning' }).then(() => {
         this.$store.commit('CLEAR_CART')
         this.$message.success('购物车已清空')
       }).catch(() => {})
     },
+    /**
+     * 提交订单
+     * 模拟 800ms 网络延迟后调用 Vuex submitOrder action
+     * 成功后跳转到订单列表页
+     */
     submitOrder() {
       this.submitting = true
       setTimeout(() => {

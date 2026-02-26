@@ -134,6 +134,13 @@ a {
   margin: 0 auto;
 }
 
+/* 响应式 page-container */
+@media screen and (max-width: 768px) {
+  .page-container {
+    padding: $spacing-md $spacing-sm;
+  }
+}
+
 .section-title {
   font-size: $font-xxl;
   font-weight: 700;
@@ -207,6 +214,21 @@ a {
   opacity: 0;
 }
 
+/* 图片懒加载过渡效果 */
+img.lazy-loading {
+  opacity: 0.3;
+  filter: blur(5px);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+img.lazy-loaded {
+  opacity: 1;
+  filter: blur(0);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+img.lazy-error {
+  opacity: 0.5;
+}
+
 /* 图标统一风格：线性图标，与文案色彩一致 */
 [class^="el-icon-"],
 [class*=" el-icon-"] {
@@ -225,6 +247,93 @@ a {
 .el-button.is-disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* 骨架屏加载动画 */
+.skeleton {
+  background: linear-gradient(90deg, $bg-section 25%, #ede8e3 50%, $bg-section 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s ease-in-out infinite;
+  border-radius: $radius-sm;
+}
+@keyframes skeleton-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skeleton-text {
+  @extend .skeleton;
+  height: 14px;
+  margin-bottom: $spacing-sm;
+  &.short { width: 60%; }
+  &.medium { width: 80%; }
+}
+.skeleton-img {
+  @extend .skeleton;
+  width: 100%;
+  padding-top: 60%;
+}
+.skeleton-card {
+  @extend .skeleton;
+  height: 200px;
+}
+
+/* 按钮点击涟漪效果 */
+.el-button {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.3) 10%, transparent 10%);
+    background-repeat: no-repeat;
+    background-position: 50%;
+    transform: scale(10);
+    opacity: 0;
+    transition: transform 0.5s, opacity 0.8s;
+  }
+  &:active::after {
+    transform: scale(0);
+    opacity: 1;
+    transition: 0s;
+  }
+}
+
+/* 卡片入场动画 */
+.card-enter-active {
+  transition: all 0.4s ease;
+}
+.card-enter {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+/* 数字跳动动画 */
+@keyframes count-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-count {
+  animation: count-up 0.5s ease forwards;
+}
+
+/* 空状态动画 */
+.empty-icon {
+  animation: empty-bounce 2s ease-in-out infinite;
+}
+@keyframes empty-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* 成功提示动画 */
+@keyframes success-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.success-animation {
+  animation: success-pop 0.4s ease forwards;
 }
 
 /* el-input-number 样式修复 */

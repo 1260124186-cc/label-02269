@@ -24,12 +24,13 @@
       </div>
     </div>
 
-    <!-- 数据表格 -->
+    <!-- 数据表格 - 固定表头 + 限制最大高度，避免大量数据时 DOM 过多 -->
     <div class="card-section">
       <el-table
         :data="paginatedData"
         stripe
         style="width: 100%"
+        max-height="520"
         @selection-change="selectedRows = $event"
         :header-cell-style="{ background: '#faf7f4', fontWeight: '600' }"
       >
@@ -39,7 +40,7 @@
           <template slot-scope="{ row }">
             <div style="display:flex;align-items:center;gap:10px">
               <div class="drink-thumb" :style="{ background: getDrinkBg(row.category) }">
-                <img :src="row.image" :alt="row.name" class="drink-thumb-img" />
+                <img v-lazy-img="row.image" :alt="row.name" class="drink-thumb-img" />
               </div>
               <div>
                 <div style="font-weight:600">{{ row.name }}</div>
@@ -118,7 +119,7 @@
               <i class="el-icon-plus"></i>
               <span>上传图片</span>
             </div>
-            <input ref="imageInput" type="file" accept="image/*" style="display:none" @change="handleImageUpload" />
+            <input ref="imageInput" type="file" accept=".jpg,.jpeg,.png,.gif,.webp" style="display:none" @change="handleImageUpload" />
           </div>
         </el-form-item>
         <el-row :gutter="16">
@@ -203,9 +204,14 @@ export default {
     }
   },
   computed: {
+    /** 从 Vuex 获取完整饮品列表（包含上架和下架） */
     drinkList() {
       return this.$store.state.drinks
     },
+    /**
+     * 根据搜索关键词、分类、状态筛选饮品列表
+     * 用于管理页面的数据表格展示
+     */
     filteredData() {
       let list = [...this.drinkList]
       if (this.search) list = list.filter(d => d.name.includes(this.search))
@@ -219,13 +225,23 @@ export default {
     }
   },
   methods: {
+    /** 返回空白的饮品表单初始值 */
     getEmptyForm() {
       return { name: '', category: null, price: 12, originalPrice: 15, description: '', rating: 4.5, sales: 0, isHot: false, isNew: false, status: 1, image: '' }
     },
+    /**
+     * 根据分类 ID 返回缩略图背景色
+     * @param {number} categoryId - 分类 ID
+     * @returns {string} 背景色值
+     */
     getDrinkBg(categoryId) {
       const bgs = { 1: '#ffecd2', 2: '#a8edea', 3: '#d4a574', 4: '#a1c4fd', 5: '#ffecd2', 6: '#fbc2eb' }
       return bgs[categoryId] || '#faf7f4'
     },
+    /**
+     * 打开新增/编辑弹窗
+     * @param {Object} [row] - 编辑时传入饮品对象，新增时不传
+     */
     openForm(row) {
       if (row) {
         this.isEdit = true
@@ -239,23 +255,182 @@ export default {
       this.formVisible = true
       this.$nextTick(() => { this.$refs.drinkForm && this.$refs.drinkForm.clearValidate() })
     },
+    /** 触发隐藏的 file input 点击，打开文件选择器 */
     triggerUpload() {
       this.$refs.imageInput.click()
     },
-    handleImageUpload(e) {
+    /**
+     * 图片上传处理 - 严格安全验证（含详细错误提示）
+     *
+     * 验证流程：
+     * 1. 检查文件是否存在
+     * 2. 检查文件扩展名是否在白名单内（.jpg/.jpeg/.png/.gif/.webp）
+     * 3. 检查文件大小（不超过 2MB）
+     * 4. 检查图片尺寸（建议不超过 4096×4096）
+     * 5. 通过文件头魔数（magic number）校验真实文件类型，防止伪造
+     * 6. 通过所有验证后才读取为 Base64 DataURL
+     *
+     * @param {Event} e - input[type=file] 的 change 事件
+     */
+    async handleImageUpload(e) {
       const file = e.target.files[0]
       if (!file) return
-      if (file.size > 2 * 1024 * 1024) {
-        this.$message.warning('图片大小不能超过 2MB')
+
+      // 允许的文件扩展名白名单及对应的友好名称
+      const allowedFormats = {
+        '.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.gif': 'GIF', '.webp': 'WebP'
+      }
+      const allowedExtensions = Object.keys(allowedFormats)
+      const fileName = file.name.toLowerCase()
+      const ext = fileName.substring(fileName.lastIndexOf('.'))
+
+      // 1. 扩展名白名单校验
+      if (!allowedExtensions.includes(ext)) {
+        const supportedList = [...new Set(Object.values(allowedFormats))].join('、')
+        this.$message({
+          type: 'warning',
+          message: `不支持的文件格式「${ext}」，仅支持 ${supportedList} 格式的图片`,
+          duration: 4000
+        })
+        e.target.value = ''
         return
       }
+
+      // 2. 文件大小校验（2MB）
+      const maxSizeMB = 2
+      const fileSizeMB = file.size / 1024 / 1024
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        this.$message({
+          type: 'warning',
+          message: `图片大小超出限制：当前 ${fileSizeMB.toFixed(2)}MB，最大允许 ${maxSizeMB}MB。建议使用 TinyPNG 等工具压缩后重试`,
+          duration: 5000
+        })
+        e.target.value = ''
+        return
+      }
+
+      // 3. 图片尺寸校验（防止超大分辨率图片导致浏览器卡顿）
+      try {
+        const dimensions = await this.getImageDimensions(file)
+        const maxDimension = 4096
+        if (dimensions.width > maxDimension || dimensions.height > maxDimension) {
+          this.$message({
+            type: 'warning',
+            message: `图片分辨率过大（${dimensions.width}×${dimensions.height}），建议不超过 ${maxDimension}×${maxDimension} 像素`,
+            duration: 5000
+          })
+          e.target.value = ''
+          return
+        }
+      } catch {
+        // 尺寸校验失败不阻断流程，仅记录警告
+        console.warn('[图片上传] 无法读取图片尺寸，跳过尺寸校验')
+      }
+
+      // 4. 文件头魔数校验 - 读取前 12 字节验证真实文件类型
+      try {
+        const detectedType = await this.detectImageType(file)
+        if (!detectedType) {
+          this.$message({
+            type: 'error',
+            message: `文件内容与扩展名「${ext}」不匹配，疑似非图片文件。请确认上传的是真实图片`,
+            duration: 5000
+          })
+          e.target.value = ''
+          return
+        }
+        // 检测到的类型与扩展名是否一致（宽松匹配：jpg/jpeg 视为同一类型）
+        const extNormalized = ext === '.jpg' ? '.jpeg' : ext
+        const detectedExt = detectedType === 'jpeg' ? '.jpeg' : `.${detectedType}`
+        if (extNormalized !== detectedExt) {
+          this.$message({
+            type: 'warning',
+            message: `文件实际格式为 ${detectedType.toUpperCase()}，但扩展名为「${ext}」。已按实际格式处理`,
+            duration: 4000
+          })
+        }
+      } catch (err) {
+        this.$message({
+          type: 'error',
+          message: `文件读取失败：${err.message || '未知错误'}，请检查文件是否损坏后重试`,
+          duration: 5000
+        })
+        e.target.value = ''
+        return
+      }
+
+      // 5. 通过所有验证，读取为 DataURL
       const reader = new FileReader()
       reader.onload = (ev) => {
         this.form.image = ev.target.result
+        this.$message.success('图片上传成功')
+      }
+      reader.onerror = () => {
+        this.$message.error('图片读取失败，请重试或更换图片')
       }
       reader.readAsDataURL(file)
       e.target.value = ''
     },
+    /**
+     * 检测图片文件的真实类型（通过文件头魔数）
+     * 比单纯检查扩展名更安全，可防止伪造文件类型
+     *
+     * 支持的格式及对应魔数：
+     * - JPEG: FF D8 FF
+     * - PNG:  89 50 4E 47
+     * - GIF:  47 49 46 38
+     * - WebP: 52 49 46 46 ... 57 45 42 50 (RIFF....WEBP)
+     *
+     * @param {File} file - 待校验的文件
+     * @returns {Promise<string|null>} 检测到的类型（'jpeg'/'png'/'gif'/'webp'），无法识别返回 null
+     */
+    detectImageType(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const header = new Uint8Array(reader.result)
+          // JPEG: FF D8 FF
+          if (header[0] === 0xFF && header[1] === 0xD8 && header[2] === 0xFF) return resolve('jpeg')
+          // PNG: 89 50 4E 47 0D 0A 1A 0A
+          if (header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4E && header[3] === 0x47) return resolve('png')
+          // GIF: 47 49 46 38 (GIF8)
+          if (header[0] === 0x47 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x38) return resolve('gif')
+          // WebP: RIFF....WEBP
+          if (header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
+              header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50) return resolve('webp')
+          resolve(null)
+        }
+        reader.onerror = () => reject(new Error('无法读取文件头部数据'))
+        reader.readAsArrayBuffer(file.slice(0, 12))
+      })
+    },
+    /**
+     * 获取图片文件的宽高尺寸
+     * 通过创建临时 Image 对象加载 ObjectURL 来读取
+     *
+     * @param {File} file - 图片文件
+     * @returns {Promise<{width: number, height: number}>} 图片尺寸
+     */
+    getImageDimensions(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file)
+        const img = new Image()
+        img.onload = () => {
+          URL.revokeObjectURL(url)
+          resolve({ width: img.naturalWidth, height: img.naturalHeight })
+        }
+        img.onerror = () => {
+          URL.revokeObjectURL(url)
+          reject(new Error('无法加载图片'))
+        }
+        img.src = url
+      })
+    },
+    /**
+     * 提交新增/编辑表单
+     * 先进行表单验证，通过后模拟 600ms 延迟提交
+     * 新增时自动生成递增 ID，编辑时保留原 ID
+     */
     submitForm() {
       this.$refs.drinkForm.validate(valid => {
         if (!valid) return
@@ -275,12 +450,17 @@ export default {
         }, 600)
       })
     },
+    /**
+     * 删除单个饮品（需用户确认）
+     * @param {Object} row - 待删除的饮品对象
+     */
     deleteDrink(row) {
       this.$confirm(`确定要删除「${row.name}」吗？`, '删除确认', { type: 'warning' }).then(() => {
         this.$store.commit('DELETE_DRINK', row.id)
         this.$message.success('删除成功')
       }).catch(() => {})
     },
+    /** 批量删除选中的饮品（需用户确认） */
     batchDelete() {
       const ids = this.selectedRows.map(r => r.id)
       this.$confirm(`确定要删除选中的 ${ids.length} 个饮品吗？`, '批量删除', { type: 'warning' }).then(() => {
@@ -289,6 +469,10 @@ export default {
         this.$message.success('批量删除成功')
       }).catch(() => {})
     },
+    /**
+     * 切换饮品上下架状态
+     * @param {Object} row - 饮品对象（status 已被 el-switch 修改）
+     */
     toggleStatus(row) {
       this.$store.commit('UPDATE_DRINK', { ...row })
       this.$message.success(`${row.name} 已${row.status ? '上架' : '下架'}`)

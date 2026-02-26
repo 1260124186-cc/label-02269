@@ -56,7 +56,15 @@
       </div>
     </header>
     <main class="layout-main">
-      <router-view />
+      <!--
+        keep-alive 缓存常用页面组件实例，避免重复渲染
+        include: 仅缓存 Home/Menu/Statistics 等浏览型页面
+        exclude: Manage 等管理页面不缓存，确保数据实时性
+        max: 最多缓存 5 个组件实例，超出时 LRU 淘汰
+      -->
+      <keep-alive :include="['HomeView', 'MenuView', 'StatisticsView', 'CouponsView']" :max="5">
+        <router-view />
+      </keep-alive>
     </main>
     <footer class="layout-footer">
       <div class="footer-inner">
@@ -98,11 +106,20 @@ export default {
     }
   },
   methods: {
+    /**
+     * 导航菜单选中回调
+     * 避免重复导航到当前路由（会触发 NavigationDuplicated 警告）
+     * @param {string} index - 菜单项的 index（即路由路径）
+     */
     handleMenuSelect(index) {
       if (this.$route.path !== index) {
         this.$router.push(index)
       }
     },
+    /**
+     * 用户下拉菜单命令处理
+     * @param {string} command - 命令标识（logout/orders/coupons）
+     */
     handleCommand(command) {
       if (command === 'logout') {
         this.$confirm('确定要退出登录吗？', '提示', {
@@ -147,6 +164,7 @@ export default {
   align-items: center;
   padding: 0 $spacing-lg;
   height: 64px;
+  overflow: hidden;
 }
 
 .logo {
@@ -170,6 +188,15 @@ export default {
 .nav-menu {
   flex: 1;
   border-bottom: none !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  /* 隐藏水平滚动条但保留滚动功能 */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   .el-menu-item {
     font-size: $font-md;
     font-weight: 500;
@@ -177,6 +204,8 @@ export default {
     border-radius: $radius-sm;
     margin: 0 2px;
     transition: all 0.3s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
     i {
       margin-right: 4px;
     }
@@ -267,5 +296,58 @@ export default {
 .footer-copyright {
   font-size: $font-xs;
   color: #7f8c8d;
+}
+
+/* ===== 响应式适配 ===== */
+
+/* 平板及以下（<= 992px） */
+@media screen and (max-width: 992px) {
+  .header-inner {
+    padding: 0 $spacing-md;
+  }
+  .logo {
+    margin-right: $spacing-md;
+  }
+  .nav-menu .el-menu-item {
+    padding: 0 $spacing-sm;
+    font-size: $font-sm;
+  }
+  .footer-links {
+    .footer-link {
+      font-size: $font-xs;
+    }
+  }
+}
+
+/* 手机（<= 768px） */
+@media screen and (max-width: 768px) {
+  .header-inner {
+    padding: 0 $spacing-sm;
+  }
+  .logo {
+    margin-right: $spacing-sm;
+    .logo-text {
+      display: none;
+    }
+    .logo-icon {
+      font-size: 22px;
+    }
+  }
+  .nav-menu {
+    min-width: 0;
+    .el-menu-item {
+      padding: 0 $spacing-xs;
+      font-size: $font-xs;
+      i {
+        display: none;
+      }
+    }
+  }
+  .user-info .user-name {
+    display: none;
+  }
+  .footer-inner {
+    padding: 0 $spacing-sm;
+  }
 }
 </style>
