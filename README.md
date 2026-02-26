@@ -112,21 +112,6 @@ label-02269/
         ├── mock/
         │   └── data.js             # Mock 数据
         ├── img/                    # 饮品图片资源
-        │   ├── zhenzhu.webp        # 珍珠奶茶
-        │   ├── yuni.webp           # 芋泥波波奶茶
-        │   ├── heitang.webp        # 黑糖鹿丸鲜奶
-        │   ├── yangzhiganlu.webp   # 杨枝甘露
-        │   ├── baixiangguo.webp    # 满杯百香果
-        │   ├── meimeimei.webp      # 超级莓莓莓
-        │   ├── shengye.webp        # 生椰拿铁
-        │   ├── meishi.webp         # 美式咖啡
-        │   ├── jiaotang.webp       # 焦糖玛奇朵
-        │   ├── mangguo.webp        # 芒果冰沙
-        │   ├── aoliao.webp         # 奥利奥冰沙
-        │   ├── chengzhi.webp       # 鲜榨橙汁
-        │   ├── xigua.webp          # 西瓜汁
-        │   ├── riluo.webp          # 日落特调
-        │   └── guihua.webp         # 桂花酒酿拿铁
         ├── styles/
         │   ├── variables.scss      # SCSS 变量
         │   └── global.scss         # 全局样式
