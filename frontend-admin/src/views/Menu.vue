@@ -480,13 +480,61 @@ export default {
   margin-top: $spacing-lg;
 }
 
-/* 点单弹窗 */
+/* 点单弹窗 - 规格选择组件美化、高度统一 */
 .order-dialog-body {
-  ::v-deep .el-input-number {
-    width: 130px;
-    .el-input__inner {
-      padding-left: 12px;
-      padding-right: 36px;
+  .order-form {
+    ::v-deep .el-form-item__label {
+      color: $text-primary;
+      font-weight: 600;
+      font-size: $font-md;
+      padding-right: 12px;
+    }
+    ::v-deep .el-form-item {
+      margin-bottom: $spacing-lg;
+    }
+    ::v-deep .el-form-item__content .el-radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    ::v-deep .el-radio-button {
+      margin: 0;
+      .el-radio-button__inner {
+        min-height: 38px;
+        line-height: 36px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: $radius-md;
+        border: 1px solid $border-light;
+        background: $bg-section;
+        color: $text-regular;
+        font-size: $font-sm;
+        transition: all 0.2s ease;
+        box-shadow: none;
+      }
+      &:not(:first-child) .el-radio-button__inner {
+        margin-left: 0;
+      }
+      &.is-active .el-radio-button__inner {
+        background: linear-gradient(135deg, $primary-color, $primary-light);
+        border-color: $primary-color;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(231, 76, 60, 0.25);
+      }
+      &:hover:not(.is-active) .el-radio-button__inner {
+        border-color: $primary-color;
+        color: $primary-color;
+        background: rgba(231, 76, 60, 0.06);
+      }
+    }
+    ::v-deep .el-input-number {
+      width: 130px;
+      .el-input__inner {
+        padding-left: 12px;
+        padding-right: 36px;
+      }
     }
   }
 }

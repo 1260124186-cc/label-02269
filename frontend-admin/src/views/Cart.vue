@@ -53,13 +53,15 @@
             <h4 class="coupon-title">
               <i class="el-icon-present"></i> 优惠券
             </h4>
-            <div v-if="availableCoupons.length === 0" class="no-coupon-tip">暂无可用优惠券，去优惠券中心领取吧</div>
-            <el-radio-group v-else v-model="selectedCoupon" class="coupon-select">
-              <el-radio :label="0" border size="small" class="coupon-radio">不使用</el-radio>
-              <el-radio v-for="c in availableCoupons" :key="c.id" :label="c.id" border size="small" class="coupon-radio">
-                {{ c.name }} ({{ c.description }})
-              </el-radio>
-            </el-radio-group>
+            <div class="coupon-section-inner">
+              <div v-if="availableCoupons.length === 0" class="no-coupon-tip">暂无可用优惠券，去优惠券中心领取吧</div>
+              <el-radio-group v-else v-model="selectedCoupon" class="coupon-select">
+                <el-radio :label="0" border size="small" class="coupon-radio">不使用</el-radio>
+                <el-radio v-for="c in availableCoupons" :key="c.id" :label="c.id" border size="small" class="coupon-radio">
+                  {{ c.name }} ({{ c.description }})
+                </el-radio>
+              </el-radio-group>
+            </div>
           </div>
 
           <!-- 结算卡片 -->
@@ -317,9 +319,12 @@ export default {
   }
 }
 
-/* 优惠券区 */
+/* 优惠券区 - 内容垂直居中 */
 .coupon-section {
   margin-bottom: $spacing-md;
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
 }
 
 .coupon-title {
@@ -327,10 +332,18 @@ export default {
   font-weight: 600;
   color: $text-primary;
   margin-bottom: $spacing-sm;
+  flex-shrink: 0;
   i {
     color: $primary-color;
     margin-right: 4px;
   }
+}
+
+.coupon-section-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .no-coupon-tip {
@@ -343,6 +356,26 @@ export default {
   display: flex;
   flex-direction: column;
   gap: $spacing-xs;
+  /* 优惠券 radio 垂直居中对齐 */
+  ::v-deep .el-radio {
+    display: flex;
+    align-items: center;
+    margin-right: 0;
+    padding: 0 10px;
+
+    .el-radio__input {
+      display: flex;
+      align-items: center;
+    }
+    .el-radio__label {
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+    }
+    .el-radio__inner {
+      margin-top: 0;
+    }
+  }
 }
 
 .coupon-radio {

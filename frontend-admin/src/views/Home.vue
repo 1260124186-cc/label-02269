@@ -8,9 +8,6 @@
             <div class="banner-content">
               <h2 class="banner-title">{{ item.title }}</h2>
               <p class="banner-subtitle">{{ item.subtitle }}</p>
-                <el-button type="primary" round size="medium" class="banner-btn" @click="goToDrink(item.drinkId)">
-                立即查看 <i class="el-icon-arrow-right"></i>
-                </el-button>
             </div>
             <div class="banner-img-wrap">
               <img :src="item.image" :alt="item.title" class="banner-drink-img" />
@@ -58,7 +55,7 @@
                 <div class="drink-rating">
                   <el-rate :value="drink.rating" disabled show-score text-color="#f39c12" score-template="{value}" :size="12"></el-rate>
                 </div>
-                <el-button type="primary" size="small" round class="add-cart-btn" @click="quickAdd(drink)">
+                <el-button type="primary" size="small" round class="add-cart-btn" @click="showAddCartDialog(drink)">
                   <i class="el-icon-shopping-cart-2"></i> 加入购物车
                 </el-button>
               </div>
@@ -410,6 +407,10 @@ export default {
   color: #fff;
   z-index: 1;
   max-width: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: $spacing-md;
 }
 
 .banner-img-wrap {
@@ -449,20 +450,11 @@ export default {
 .banner-subtitle {
   font-size: $font-lg;
   opacity: 0.95;
-  margin-bottom: $spacing-lg;
+  margin-bottom: 0;
   text-shadow: 0 1px 6px rgba(0,0,0,0.15);
   color: #fff !important;
-}
-
-.banner-btn {
-  font-size: $font-md;
-  padding: 12px 32px;
-  box-shadow: 0 4px 16px rgba(231, 76, 60, 0.35);
-  transition: all 0.3s;
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(231, 76, 60, 0.45);
-  }
+  line-height: 1.5;
+  max-width: 420px;
 }
 
 /* 分类 - 使用 CSS Grid 实现响应式折行 */
@@ -797,10 +789,6 @@ export default {
       height: 100px;
     }
   }
-  .banner-btn {
-    padding: 8px 20px;
-    font-size: $font-sm;
-  }
   .category-grid {
     grid-template-columns: repeat(3, 1fr);
     gap: $spacing-sm;
@@ -866,13 +854,61 @@ export default {
   }
 }
 
-/* 加购弹窗 */
+/* 加购弹窗 - 规格选择组件美化、高度统一 */
 .order-dialog-body {
-  ::v-deep .el-input-number {
-    width: 130px;
-    .el-input__inner {
-      padding-left: 12px;
-      padding-right: 36px;
+  .order-form {
+    ::v-deep .el-form-item__label {
+      color: $text-primary;
+      font-weight: 600;
+      font-size: $font-md;
+      padding-right: 12px;
+    }
+    ::v-deep .el-form-item {
+      margin-bottom: $spacing-lg;
+    }
+    ::v-deep .el-form-item__content .el-radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    ::v-deep .el-radio-button {
+      margin: 0;
+      .el-radio-button__inner {
+        min-height: 38px;
+        line-height: 36px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: $radius-md;
+        border: 1px solid $border-light;
+        background: $bg-section;
+        color: $text-regular;
+        font-size: $font-sm;
+        transition: all 0.2s ease;
+        box-shadow: none;
+      }
+      &:not(:first-child) .el-radio-button__inner {
+        margin-left: 0;
+      }
+      &.is-active .el-radio-button__inner {
+        background: linear-gradient(135deg, $primary-color, $primary-light);
+        border-color: $primary-color;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(231, 76, 60, 0.25);
+      }
+      &:hover:not(.is-active) .el-radio-button__inner {
+        border-color: $primary-color;
+        color: $primary-color;
+        background: rgba(231, 76, 60, 0.06);
+      }
+    }
+    ::v-deep .el-input-number {
+      width: 130px;
+      .el-input__inner {
+        padding-left: 12px;
+        padding-right: 36px;
+      }
     }
   }
 }

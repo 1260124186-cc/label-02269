@@ -4,17 +4,35 @@
 
     <!-- 优惠券统计 -->
     <div class="coupon-stats-grid">
-      <div class="stat-item" style="border-left:4px solid #e74c3c">
-        <div class="stat-num" style="color:#e74c3c">{{ availableCount }}</div>
-        <div class="stat-text">可领取</div>
+      <div class="stat-item stat-available">
+        <div class="stat-icon-wrap">
+          <span class="stat-icon-emoji" aria-hidden="true">🎁</span>
+        </div>
+        <div class="stat-main">
+          <div class="stat-num">{{ availableCount }}</div>
+          <div class="stat-text">可领取</div>
+          <div class="stat-desc">待领取优惠券数量</div>
+        </div>
       </div>
-      <div class="stat-item" style="border-left:4px solid #27ae60">
-        <div class="stat-num" style="color:#27ae60">{{ claimedCount }}</div>
-        <div class="stat-text">已领取</div>
+      <div class="stat-item stat-claimed">
+        <div class="stat-icon-wrap">
+          <span class="stat-icon-emoji" aria-hidden="true">✅</span>
+        </div>
+        <div class="stat-main">
+          <div class="stat-num">{{ claimedCount }}</div>
+          <div class="stat-text">已领取</div>
+          <div class="stat-desc">已放入账户的优惠券</div>
+        </div>
       </div>
-      <div class="stat-item" style="border-left:4px solid #7f8c8d">
-        <div class="stat-num" style="color:#7f8c8d">{{ couponList.length }}</div>
-        <div class="stat-text">全部</div>
+      <div class="stat-item stat-total">
+        <div class="stat-icon-wrap">
+          <span class="stat-icon-emoji" aria-hidden="true">📋</span>
+        </div>
+        <div class="stat-main">
+          <div class="stat-num">{{ couponList.length }}</div>
+          <div class="stat-text">全部</div>
+          <div class="stat-desc">优惠券中心总数</div>
+        </div>
       </div>
     </div>
 
@@ -93,8 +111,8 @@ export default {
 .coupon-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: $spacing-md;
-  margin-bottom: $spacing-lg;
+  gap: $spacing-lg;
+  margin-bottom: $spacing-xl;
 }
 
 .stat-item {
@@ -104,27 +122,80 @@ export default {
   box-shadow: $shadow-sm;
   transition: all 0.3s ease;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  border-left: 4px solid transparent;
+  min-height: 100px;
   &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-    background: linear-gradient(135deg, rgba(231,76,60,0.05), rgba(243,156,18,0.05));
-    .stat-num {
-      color: $primary-color !important;
-    }
-    .stat-text {
-      color: $text-primary;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    .stat-icon-wrap {
+      transform: scale(1.08);
     }
   }
+  .stat-icon-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+  }
+  .stat-icon-emoji {
+    display: block;
+    font-size: 28px;
+    line-height: 1;
+    text-align: center;
+    user-select: none;
+  }
+  &.stat-available .stat-icon-emoji { font-size: 28px; }
+  &.stat-claimed .stat-icon-emoji {
+    font-size: 24px;
+  }
+  &.stat-total .stat-icon-emoji { font-size: 26px; }
+  .stat-main {
+    flex: 1;
+    min-width: 0;
+  }
   .stat-num {
-    font-size: 32px;
+    font-size: 28px;
     font-weight: 700;
+    line-height: 1.2;
     transition: color 0.3s ease;
   }
   .stat-text {
-    font-size: $font-sm;
+    font-size: $font-md;
+    font-weight: 600;
+    margin-top: 2px;
+    transition: color 0.3s ease;
+  }
+  .stat-desc {
+    font-size: $font-xs;
     color: $text-secondary;
     margin-top: $spacing-xs;
-    transition: color 0.3s ease;
+    line-height: 1.4;
+  }
+  &.stat-available {
+    border-left-color: #e74c3c;
+    .stat-icon-wrap { background: rgba(231, 76, 60, 0.12); color: #e74c3c; }
+    .stat-num { color: #e74c3c; }
+    .stat-text { color: $text-primary; }
+  }
+  &.stat-claimed {
+    border-left-color: #27ae60;
+    .stat-icon-wrap { background: rgba(39, 174, 96, 0.12); color: #27ae60; }
+    .stat-num { color: #27ae60; }
+    .stat-text { color: $text-primary; }
+  }
+  &.stat-total {
+    border-left-color: #3498db;
+    .stat-icon-wrap { background: rgba(52, 152, 219, 0.12); color: #3498db; }
+    .stat-num { color: #3498db; }
+    .stat-text { color: $text-primary; }
   }
 }
 
@@ -229,10 +300,23 @@ export default {
     grid-template-columns: repeat(2, 1fr);
     gap: $spacing-sm;
   }
+  .coupon-stats-grid {
+    grid-template-columns: 1fr;
+    gap: $spacing-md;
+  }
   .stat-item {
     padding: $spacing-md;
+    min-height: 88px;
+    .stat-icon-wrap {
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+    }
     .stat-num {
       font-size: 24px;
+    }
+    .stat-desc {
+      font-size: 11px;
     }
   }
 }
