@@ -132,9 +132,9 @@ export default {
           this.$message.success('已退出登录')
         }).catch(() => {})
       } else if (command === 'orders') {
-        this.$router.push('/orders')
+        this.handleMenuSelect('/orders')
       } else if (command === 'coupons') {
-        this.$router.push('/coupons')
+        this.handleMenuSelect('/coupons')
       }
     }
   }
