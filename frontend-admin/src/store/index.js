@@ -36,6 +36,20 @@ function persistDebounced(key, value, delay = 300) {
 // 数据初始化（优先从 localStorage 读取）
 // ============================================================
 
+/**
+ * 判断优惠券是否过期
+ * @param {Object} coupon - 优惠券对象
+ * @returns {boolean} true 表示已过期，false 表示未过期
+ */
+function isCouponExpired(coupon) {
+  if (!coupon || !coupon.expiry) return false
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const expiryDate = new Date(coupon.expiry)
+  expiryDate.setHours(0, 0, 0, 0)
+  return expiryDate < today
+}
+
 /** 初始化饮品数据（优先从 localStorage 读取） */
 function initDrinks() {
   const saved = localStorage.getItem('drink_drinks')
@@ -85,9 +99,17 @@ export default new Vuex.Store({
     activeDrinks(state) {
       return state.drinks.filter(d => d.status === 1)
     },
-    /** 已领取的优惠券列表，供购物车结算时选择 */
+    /** 已领取且未过期的优惠券列表，供购物车结算时选择 */
     claimedCoupons(state) {
-      return state.coupons.filter(c => c.claimed)
+      return state.coupons.filter(c => c.claimed && !isCouponExpired(c))
+    },
+    /** 未过期的优惠券列表 */
+    validCoupons(state) {
+      return state.coupons.filter(c => !isCouponExpired(c))
+    },
+    /** 是否已过期的优惠券 */
+    isCouponExpired: () => (coupon) => {
+      return isCouponExpired(coupon)
     }
   },
   mutations: {

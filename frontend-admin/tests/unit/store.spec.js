@@ -46,6 +46,20 @@ jest.mock('@/img/guihua.webp', () => 'guihua.webp', { virtual: true })
 
 import { drinks as defaultDrinks, coupons as defaultCoupons } from '@/mock/data'
 
+/**
+ * 判断优惠券是否过期
+ * @param {Object} coupon - 优惠券对象
+ * @returns {boolean} true 表示已过期，false 表示未过期
+ */
+function isCouponExpired(coupon) {
+  if (!coupon || !coupon.expiry) return false
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const expiryDate = new Date(coupon.expiry)
+  expiryDate.setHours(0, 0, 0, 0)
+  return expiryDate < today
+}
+
 // 定义 store 配置（与 src/store/index.js 保持一致的逻辑）
 const getters = {
   cartCount(state) {
@@ -64,7 +78,13 @@ const getters = {
     return state.drinks.filter(d => d.status === 1)
   },
   claimedCoupons(state) {
-    return state.coupons.filter(c => c.claimed)
+    return state.coupons.filter(c => c.claimed && !isCouponExpired(c))
+  },
+  validCoupons(state) {
+    return state.coupons.filter(c => !isCouponExpired(c))
+  },
+  isCouponExpired: () => (coupon) => {
+    return isCouponExpired(coupon)
   }
 }
 
@@ -329,8 +349,28 @@ describe('Store - 优惠券模块', () => {
     expect(store.state.coupons.find(c => c.id === coupon.id).claimed).toBe(true)
   })
 
-  test('claimedCoupons 只返回已领取的优惠券', () => {
-    expect(store.getters.claimedCoupons.every(c => c.claimed)).toBe(true)
+  test('claimedCoupons 只返回已领取且未过期的优惠券', () => {
+    expect(store.getters.claimedCoupons.every(c => c.claimed && !isCouponExpired(c))).toBe(true)
+  })
+
+  test('isCouponExpired 应正确判断过期状态', () => {
+    const expiredCoupon = { id: 999, name: '过期券', expiry: '2020-01-01', claimed: false }
+    const validCoupon = { id: 998, name: '有效券', expiry: '2099-12-31', claimed: false }
+    expect(store.getters.isCouponExpired(expiredCoupon)).toBe(true)
+    expect(store.getters.isCouponExpired(validCoupon)).toBe(false)
+  })
+
+  test('validCoupons 只返回未过期的优惠券', () => {
+    const expiredCoupon = { id: 999, name: '过期券', expiry: '2020-01-01', claimed: false }
+    store.state.coupons.push(expiredCoupon)
+    expect(store.getters.validCoupons.every(c => !isCouponExpired(c))).toBe(true)
+    expect(store.getters.validCoupons.find(c => c.id === 999)).toBeUndefined()
+  })
+
+  test('过期的已领取优惠券不应出现在 claimedCoupons 中', () => {
+    const expiredCoupon = { id: 999, name: '过期券', expiry: '2020-01-01', claimed: true }
+    store.state.coupons.push(expiredCoupon)
+    expect(store.getters.claimedCoupons.find(c => c.id === 999)).toBeUndefined()
   })
 })
 
