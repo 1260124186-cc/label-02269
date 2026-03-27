@@ -50,11 +50,30 @@ jest.mock('@/img/guihua.webp', () => 'guihua.webp', { virtual: true })
 import Coupons from '@/views/Coupons.vue'
 import { coupons as defaultCoupons } from '@/mock/data'
 
-function createWrapper() {
-  const coupons = JSON.parse(JSON.stringify(defaultCoupons))
+/**
+ * 判断优惠券是否过期
+ * @param {Object} coupon - 优惠券对象
+ * @returns {boolean} true 表示已过期，false 表示未过期
+ */
+function isCouponExpired(coupon) {
+  if (!coupon || !coupon.expiry) return false
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const expiryDate = new Date(coupon.expiry)
+  expiryDate.setHours(0, 0, 0, 0)
+  return expiryDate < today
+}
+
+function createWrapper(customCoupons = null) {
+  const coupons = customCoupons || JSON.parse(JSON.stringify(defaultCoupons))
 
   const store = new Vuex.Store({
     state: { coupons },
+    getters: {
+      isCouponExpired: () => (coupon) => {
+        return isCouponExpired(coupon)
+      }
+    },
     mutations: {
       CLAIM_COUPON(state, couponId) {
         const coupon = state.coupons.find(c => c.id === couponId)
@@ -63,7 +82,7 @@ function createWrapper() {
     }
   })
 
-  const $message = { success: jest.fn() }
+  const $message = { success: jest.fn(), error: jest.fn() }
 
   const wrapper = shallowMount(Coupons, {
     store,
@@ -75,23 +94,30 @@ function createWrapper() {
 }
 
 describe('Coupons.vue - 统计数据', () => {
-  test('应正确计算可领取数量', () => {
+  test('应正确计算可领取数量（排除过期优惠券）', () => {
     const { wrapper } = createWrapper()
-    const unclaimed = defaultCoupons.filter(c => !c.claimed).length
+    const unclaimed = defaultCoupons.filter(c => !c.claimed && !isCouponExpired(c)).length
     expect(wrapper.vm.availableCount).toBe(unclaimed)
     wrapper.destroy()
   })
 
-  test('应正确计算已领取数量', () => {
+  test('应正确计算已领取数量（排除过期优惠券）', () => {
     const { wrapper } = createWrapper()
-    const claimed = defaultCoupons.filter(c => c.claimed).length
+    const claimed = defaultCoupons.filter(c => c.claimed && !isCouponExpired(c)).length
     expect(wrapper.vm.claimedCount).toBe(claimed)
     wrapper.destroy()
   })
 
-  test('总数应等于可领取 + 已领取', () => {
-    const { wrapper } = createWrapper()
-    expect(wrapper.vm.couponList.length).toBe(wrapper.vm.availableCount + wrapper.vm.claimedCount)
+  test('过期优惠券不应计入可领取和已领取数量', () => {
+    const couponsWithExpired = [
+      ...JSON.parse(JSON.stringify(defaultCoupons)),
+      { id: 999, name: '过期券', expiry: '2020-01-01', claimed: false },
+      { id: 998, name: '已领取过期券', expiry: '2020-01-01', claimed: true }
+    ]
+    const { wrapper } = createWrapper(couponsWithExpired)
+    const availableCount = wrapper.vm.availableCount
+    const claimedCount = wrapper.vm.claimedCount
+    expect(availableCount + claimedCount).toBe(defaultCoupons.filter(c => !isCouponExpired(c)).length)
     wrapper.destroy()
   })
 })
@@ -111,12 +137,24 @@ describe('Coupons.vue - 列表渲染', () => {
     expect(claimedCards.length).toBe(claimedCount)
     wrapper.destroy()
   })
+
+  test('过期的优惠券应有 expired 样式类', () => {
+    const couponsWithExpired = [
+      ...JSON.parse(JSON.stringify(defaultCoupons)),
+      { id: 999, name: '过期券', expiry: '2020-01-01', claimed: false }
+    ]
+    const { wrapper } = createWrapper(couponsWithExpired)
+    const expiredCards = wrapper.findAll('.coupon-card-lg.expired')
+    const expiredCount = couponsWithExpired.filter(c => isCouponExpired(c)).length
+    expect(expiredCards.length).toBe(expiredCount)
+    wrapper.destroy()
+  })
 })
 
 describe('Coupons.vue - 领取功能', () => {
   test('领取优惠券后 claimed 应变为 true', () => {
     const { wrapper, store, $message } = createWrapper()
-    const coupon = store.state.coupons.find(c => !c.claimed)
+    const coupon = store.state.coupons.find(c => !c.claimed && !isCouponExpired(c))
     wrapper.vm.claimCoupon(coupon)
     expect(store.state.coupons.find(c => c.id === coupon.id).claimed).toBe(true)
     wrapper.destroy()
@@ -124,7 +162,7 @@ describe('Coupons.vue - 领取功能', () => {
 
   test('领取后应显示成功提示', () => {
     const { wrapper, store, $message } = createWrapper()
-    const coupon = store.state.coupons.find(c => !c.claimed)
+    const coupon = store.state.coupons.find(c => !c.claimed && !isCouponExpired(c))
     wrapper.vm.claimCoupon(coupon)
     expect($message.success).toHaveBeenCalledWith(expect.stringContaining(coupon.name))
     wrapper.destroy()
@@ -133,9 +171,23 @@ describe('Coupons.vue - 领取功能', () => {
   test('领取后可领取数量应减少 1', () => {
     const { wrapper, store } = createWrapper()
     const beforeCount = wrapper.vm.availableCount
-    const coupon = store.state.coupons.find(c => !c.claimed)
+    const coupon = store.state.coupons.find(c => !c.claimed && !isCouponExpired(c))
     wrapper.vm.claimCoupon(coupon)
     expect(wrapper.vm.availableCount).toBe(beforeCount - 1)
+    wrapper.destroy()
+  })
+
+  test('过期优惠券无法领取，应显示错误提示', () => {
+    const couponsWithExpired = [
+      ...JSON.parse(JSON.stringify(defaultCoupons)),
+      { id: 999, name: '过期券', expiry: '2020-01-01', claimed: false }
+    ]
+    const { wrapper, store, $message } = createWrapper(couponsWithExpired)
+    const expiredCoupon = store.state.coupons.find(c => c.id === 999)
+    wrapper.vm.claimCoupon(expiredCoupon)
+    expect(expiredCoupon.claimed).toBe(false)
+    expect($message.error).toHaveBeenCalledWith('该优惠券已过期，无法领取')
+    expect($message.success).not.toHaveBeenCalled()
     wrapper.destroy()
   })
 })

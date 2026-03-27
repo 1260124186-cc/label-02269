@@ -39,8 +39,8 @@
     <!-- 优惠券列表 - 使用 CSS Grid 响应式折行 -->
     <div class="coupon-grid">
       <div class="coupon-grid-item" v-for="coupon in couponList" :key="coupon.id">
-        <div class="coupon-card-lg" :class="{ claimed: coupon.claimed }">
-          <div class="coupon-top" :style="{ background: coupon.claimed ? '#bdc3c7' : 'linear-gradient(135deg, #e74c3c, #ff6b6b)' }">
+        <div class="coupon-card-lg" :class="{ claimed: coupon.claimed, expired: isCouponExpired(coupon) }">
+          <div class="coupon-top" :style="{ background: isCouponExpired(coupon) ? '#95a5a6' : (coupon.claimed ? '#bdc3c7' : 'linear-gradient(135deg, #e74c3c, #ff6b6b)') }">
             <div class="coupon-value-lg" v-if="coupon.type === 'amount'">
               <span class="symbol">¥</span><span class="num">{{ coupon.discount }}</span>
             </div>
@@ -58,14 +58,14 @@
               <i class="el-icon-time"></i> 有效期至 {{ coupon.expiry }}
             </div>
             <el-button
-              :type="coupon.claimed ? 'info' : 'danger'"
+              :type="isCouponExpired(coupon) ? 'info' : (coupon.claimed ? 'info' : 'danger')"
               size="small"
               round
-              :disabled="coupon.claimed"
+              :disabled="coupon.claimed || isCouponExpired(coupon)"
               @click="claimCoupon(coupon)"
               class="claim-btn"
             >
-              {{ coupon.claimed ? '已领取' : '立即领取' }}
+              {{ isCouponExpired(coupon) ? '已过期' : (coupon.claimed ? '已领取' : '立即领取') }}
             </el-button>
           </div>
           <div class="coupon-circle left"></div>
@@ -87,23 +87,36 @@ export default {
       return this.$store.state.coupons
     },
     availableCount() {
-      return this.couponList.filter(c => !c.claimed).length
+      return this.couponList.filter(c => !c.claimed && !this.isCouponExpired(c)).length
     },
     claimedCount() {
-      return this.couponList.filter(c => c.claimed).length
+      return this.couponList.filter(c => c.claimed && !this.isCouponExpired(c)).length
     }
   },
   methods: {
+    /**
+     * 判断优惠券是否过期
+     * @param {Object} coupon - 优惠券对象
+     * @returns {boolean} true 表示已过期，false 表示未过期
+     */
+    isCouponExpired(coupon) {
+      return this.$store.getters.isCouponExpired(coupon)
+    },
     /**
      * 领取优惠券
      * 调用 Vuex mutation 将优惠券标记为已领取
      * @param {Object} coupon - 优惠券对象
      */
     claimCoupon(coupon) {
+      if (this.isCouponExpired(coupon)) {
+        this.$message.error('该优惠券已过期，无法领取')
+        return
+      }
       this.$store.commit('CLAIM_COUPON', coupon.id)
       this.$message.success(`成功领取「${coupon.name}」`)
     }
   }
+
 }
 </script>
 
@@ -226,6 +239,10 @@ export default {
   &.claimed {
     opacity: 0.7;
   }
+  &.expired {
+    opacity: 0.5;
+    filter: grayscale(100%);
+  }
 }
 
 .coupon-top {
@@ -273,6 +290,7 @@ export default {
 
 .claim-btn {
   width: 80%;
+  margin: 0 auto;
 }
 
 .coupon-circle {
