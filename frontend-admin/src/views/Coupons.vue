@@ -58,14 +58,14 @@
               <i class="el-icon-time"></i> 有效期至 {{ coupon.expiry }}
             </div>
             <el-button
-              :type="coupon.claimed ? 'info' : 'danger'"
+              :type="isExpired(coupon) ? 'info' : (coupon.claimed ? 'info' : 'danger')"
               size="small"
               round
-              :disabled="coupon.claimed"
+              :disabled="coupon.claimed || isExpired(coupon)"
               @click="claimCoupon(coupon)"
               class="claim-btn"
             >
-              {{ coupon.claimed ? '已领取' : '立即领取' }}
+              {{ isExpired(coupon) ? '已过期' : (coupon.claimed ? '已领取' : '立即领取') }}
             </el-button>
           </div>
           <div class="coupon-circle left"></div>

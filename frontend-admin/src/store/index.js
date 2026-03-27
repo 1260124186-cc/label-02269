@@ -88,6 +88,12 @@ export default new Vuex.Store({
     /** 已领取的优惠券列表，供购物车结算时选择 */
     claimedCoupons(state) {
       return state.coupons.filter(c => c.claimed)
+    },
+    /** 可用的优惠券列表（已领取且未过期） */
+    availableCoupons(state) {
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      return state.coupons.filter(c => c.claimed && new Date(c.expiry) >= today)
     }
   },
   mutations: {
